@@ -235,7 +235,7 @@ fn verify_signers<S: SignatureScheme>(
         if verified[index].is_some() {
             return Err(Error::InvalidAccountIndex.into());
         }
-        S::verify(account.address(), &sig.signature, message_bytes)?;
+        S::verify(account, &sig.signature, message_bytes)?;
         verified[index] = Some(VerifiedSigner::Message);
 
         // Skip PDA derivation once every required signer is already verified
