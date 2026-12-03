@@ -10192,6 +10192,7 @@ dependencies = [
  "solana-signature",
  "solana-signer",
  "spl-programmatic-signer-core",
+ "wincode",
 ]
 
 [[package]]

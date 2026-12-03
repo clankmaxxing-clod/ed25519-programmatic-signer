@@ -1,5 +1,5 @@
 use {
-    crate::scheme::Ed25519,
+    crate::scheme::Schemes,
     pinocchio::{
         AccountView, Address, ProgramResult, default_allocator, nostd_panic_handler,
         program_entrypoint,
@@ -16,7 +16,7 @@ fn process_instruction(
     accounts: &mut [AccountView],
     instruction_data: &[u8],
 ) -> ProgramResult {
-    spl_programmatic_signer_core::process_instruction::<Ed25519>(
+    spl_programmatic_signer_core::process_instruction::<Schemes>(
         program_id,
         accounts,
         instruction_data,

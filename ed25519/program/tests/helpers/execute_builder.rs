@@ -26,6 +26,7 @@ use {
 pub const DEFAULT_TRANSFER_LAMPORTS: u64 = 1_000_000;
 
 type SignaturesMutation = Box<dyn FnOnce(&v1::Message, &mut Vec<AuthoritySignature>)>;
+type DataMutation = Box<dyn FnOnce(&mut Vec<u8>)>;
 
 enum Authority {
     Signed(Box<Keypair>),
@@ -55,6 +56,7 @@ pub struct ExecuteBuilder<'a> {
     payload_ixs: Option<Vec<Instruction>>,
     recipient: Address,
     signatures_mutations: Vec<SignaturesMutation>,
+    data_mutation: Option<DataMutation>,
     account_overrides: Vec<(Address, Account)>,
     checks: Vec<Check<'a>>,
 }
@@ -67,6 +69,7 @@ impl Default for ExecuteBuilder<'_> {
             payload_ixs: None,
             recipient: Address::new_unique(),
             signatures_mutations: vec![],
+            data_mutation: None,
             account_overrides: vec![],
             checks: vec![],
         }
@@ -98,6 +101,15 @@ impl<'a> ExecuteBuilder<'a> {
         self
     }
 
+    /// Edits the serialized `Execute` instruction data after signing.
+    pub fn mutate_instruction_data(
+        mut self,
+        mutation: impl FnOnce(&mut Vec<u8>) + 'static,
+    ) -> Self {
+        self.data_mutation = Some(Box::new(mutation));
+        self
+    }
+
     pub fn funded_account(mut self, address: Address) -> Self {
         self.account_overrides.push((address, funded_account()));
         self
@@ -115,6 +127,7 @@ impl<'a> ExecuteBuilder<'a> {
             payload_ixs,
             recipient,
             signatures_mutations,
+            data_mutation,
             account_overrides,
             mut checks,
         } = self;
@@ -157,7 +170,7 @@ impl<'a> ExecuteBuilder<'a> {
                 Authority::Unsigned(_) => None,
             })
             .collect::<Vec<_>>();
-        let ix = if signatures_mutations.is_empty() {
+        let mut ix = if signatures_mutations.is_empty() {
             sign_and_execute(&message, &signing_keypairs).unwrap()
         } else {
             let mut signatures = sign_execution_message(&message, &signing_keypairs).unwrap();
@@ -166,6 +179,9 @@ impl<'a> ExecuteBuilder<'a> {
             }
             execute(&id(), signatures, vec![], &message)
         };
+        if let Some(mutation) = data_mutation {
+            mutation(&mut ix.data);
+        }
 
         let mut accounts_by_address = BTreeMap::from([
             (programmatic_signer, funded_account()),

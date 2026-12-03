@@ -1,7 +1,7 @@
 use {
     crate::{
         id,
-        instruction::{AuthoritySignature, Instruction},
+        instruction::{AuthoritySignature, Instruction, SchemeSignature},
     },
     alloc::{string::ToString, vec::Vec},
     solana_instruction::Instruction as SolanaInstruction,
@@ -49,7 +49,7 @@ pub fn sign_execution_message<S: Signers + ?Sized>(
         .zip(raw_signatures)
         .map(|(account_index, signature)| AuthoritySignature {
             account_index,
-            signature,
+            signature: SchemeSignature::Ed25519(signature),
         })
         .collect::<Vec<_>>();
     signatures.sort_unstable_by_key(|entry| entry.account_index);
